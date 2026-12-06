@@ -21,10 +21,18 @@ const modules = [
     meta: "7 章 · 26 个主题",
     startSlug: "linux系统编程/1.linux环境与开发入门/1.1-linux与嵌入式linux",
   },
+  {
+    id: "hardware",
+    index: "03",
+    title: "智能硬件",
+    meta: "8 章 · 29 篇",
+    startSlug: "智能硬件/1.智能硬件开发与硬件流程/1.1-智能手环项目流程",
+  },
 ] as const
 
 const moduleForSlug = (slug: string) => {
   const normalized = slug.toLowerCase()
+  if (normalized.startsWith("智能硬件/")) return "hardware"
   if (normalized.startsWith("linux系统编程/")) return "linux"
   if (/^\d+\./.test(normalized.split("/")[0] ?? "")) return "c"
   return undefined

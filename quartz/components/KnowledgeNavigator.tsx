@@ -65,6 +65,7 @@ KnowledgeNavigator.afterDOMLoaded = `
 
   const moduleForSlug = (slug) => {
     const normalized = slug.toLowerCase()
+    if (normalized.startsWith("智能硬件/")) return "hardware"
     if (normalized.startsWith("linux系统编程/")) return "linux"
     if (/^\\d+\\./.test(normalized.split("/")[0] || "")) return "c"
     return undefined
@@ -74,7 +75,8 @@ KnowledgeNavigator.afterDOMLoaded = `
     const module = moduleForSlug(slug)
     if (module === "c") return 0
     if (module === "linux") return 1
-    return 2
+    if (module === "hardware") return 2
+    return 3
   }
 
   let indexPromise
@@ -145,6 +147,8 @@ KnowledgeNavigator.afterDOMLoaded = `
     const decodedHash = decodeURIComponent(window.location.hash).toLowerCase()
     const fromHash = decodedHash.includes("linux")
       ? "linux"
+      : decodedHash.includes("智能硬件") || decodedHash.includes("hardware")
+        ? "hardware"
       : decodedHash.includes("c语言")
         ? "c"
         : undefined
@@ -216,6 +220,7 @@ KnowledgeNavigator.afterDOMLoaded = `
 
     const cItems = []
     const linuxItems = []
+    const hardwareItems = []
     let iconTemplate
 
     Array.from(list.children).forEach((item) => {
@@ -225,6 +230,18 @@ KnowledgeNavigator.afterDOMLoaded = `
 
       const path = (folder.dataset.folderpath || "").toLowerCase()
       iconTemplate ||= item.querySelector(".folder-icon")?.cloneNode(true)
+
+      if (path.startsWith("智能硬件/")) {
+        hardwareItems.push(
+          ...Array.from(
+            item.querySelectorAll(
+              ":scope > .folder-outer > .content > li",
+            ),
+          ),
+        )
+        item.remove()
+        return
+      }
 
       if (path.startsWith("linux系统编程/")) {
         linuxItems.push(
@@ -241,7 +258,7 @@ KnowledgeNavigator.afterDOMLoaded = `
       if (/^\\d+\\./.test(path.split("/")[0] || "")) cItems.push(item)
     })
 
-    if (cItems.length === 0 && linuxItems.length === 0) return
+    if (cItems.length === 0 && linuxItems.length === 0 && hardwareItems.length === 0) return
 
     const overflowEnd = list.querySelector(":scope > .overflow-end")
     const makeGroup = (module, title, items) => {
@@ -289,8 +306,10 @@ KnowledgeNavigator.afterDOMLoaded = `
 
     const cGroup = makeGroup("c", "C 语言", cItems)
     const linuxGroup = makeGroup("linux", "Linux 系统编程", linuxItems)
+    const hardwareGroup = makeGroup("hardware", "智能硬件", hardwareItems)
     list.insertBefore(cGroup, overflowEnd || null)
     list.insertBefore(linuxGroup, overflowEnd || null)
+    list.insertBefore(hardwareGroup, overflowEnd || null)
   }
 
   const observeExplorer = () => {
@@ -351,7 +370,7 @@ KnowledgeNavigator.afterDOMLoaded = `
     if (!top || !isTopicSlug(slug)) return
 
     const index = await getSequenceIndex()
-    const pages = Object.entries(index)
+    const allPages = Object.entries(index)
       .filter(([entrySlug]) => isTopicSlug(entrySlug))
       .map(([entrySlug, page]) => ({
         slug: entrySlug,
@@ -365,6 +384,10 @@ KnowledgeNavigator.afterDOMLoaded = `
           sensitivity: "base",
         })
       })
+    const activeModule = moduleForSlug(slug)
+    const pages = activeModule
+      ? allPages.filter((page) => moduleForSlug(page.slug) === activeModule)
+      : allPages
 
     const currentIndex = pages.findIndex((page) => page.slug === slug)
     if (currentIndex < 0) return

@@ -130,7 +130,7 @@ plugins:
   - source: "@quartz-community/explorer"
     enabled: true
     options:
-      title: 课程目录
+      title: 知识目录
       folderClickBehavior: collapse
     layout:
       position: left
